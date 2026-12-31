@@ -1,50 +1,48 @@
 # DLanding
 
-DLanding is a static landing page for a collection of self-hosted web services. NGINX serves the page and its assets, and reverse-proxies each service path to its own backend.
+DLanding is a static landing page for a collection of self-hosted web services. NGINX serves the page and assets, and separate subdomains proxy to each service backend.
 
 ## Configure the service links
 
-The service cards are defined in the `SERVICES` array near the top of [`app.js`](./app.js). Each `href` should match a path in your NGINX configuration. For example, `/xng/` maps to the SearXNG backend in the sample below.
+The service cards are defined in the `SERVICES` array near the top of [`app.js`](./app.js). Each `href` should be the service subdomain. For example:
 
 ```js
-{ id: "xng", name: "Search Engine", hint: "SearXNG instance", icon: "1F50D", href: "/search/" },
+{ id: "searxng", name: "Search Engine", hint: "SearXNG", icon: "1F50D", href: "//q.dlanding.dom.local/" },
 ```
 
-Add or remove entries in `SERVICES` to match the services you run. The card links and NGINX locations must agree.
+The example subdomains are:
+
+- `node01.dlanding.dom.local` - landing page
+- `librenms.dlanding.dom.local`
+- `git.dlanding.dom.local`
+- `cp.dlanding.dom.local`
+- `q.dlanding.dom.local`
+- `bin.dlanding.dom.local`
+- `draw.dlanding.dom.local`
+- `yt.dlanding.dom.local`
+
+Update `SERVICES` and the matching cards in the `<noscript>` fallback when changing the inventory.
 
 ## Serve the static page
 
-Copy the site files to a directory readable by NGINX. Keep the assets alongside `index.html`; the page loads `app.js`, `styles.css`, `fonts/`, and `icons/` using paths relative to the site root.
-
-For example, from the project directory on a Linux host:
+Clone the site into a directory readable by NGINX:
 
 ```sh
-sudo install -d /var/www/dlanding
-sudo cp -a index.html app.js styles.css fonts icons /var/www/dlanding/
+sudo git clone https://github.com/kekneus373/DLanding.git /var/www/dlanding
 ```
 
-## NGINX reverse-proxy example
+## NGINX subdomain example
 
-This example assumes NGINX and the service backends run on the same host. Replace the example hostname, certificate paths, and ports with your own. Keep the backends bound to localhost or a private network so clients reach them through NGINX rather than directly.
-
-The `map` directive belongs in NGINX's `http {}` context (for example, in `/etc/nginx/nginx.conf`), not inside a `server` block. It supports services that use WebSockets.
+This example assumes NGINX and the service backends run on the same host. Replace hostnames, certificates, and ports as needed.
 
 ```nginx
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;
 }
-```
 
-Add a site configuration in NGINX's `http {}` context:
-
-```nginx
 upstream search_backend {
     server 127.0.0.1:8080;
-}
-
-upstream kutt_backend {
-    server 127.0.0.1:3000;
 }
 
 upstream copyparty_backend {
@@ -55,11 +53,7 @@ upstream invidious_backend {
     server 127.0.0.1:3001;
 }
 
-upstream picsur_backend {
-    server 127.0.0.1:8081;
-}
-
-upstream privatebin_backend {
+upstream microbin_backend {
     server 127.0.0.1:8082;
 }
 
@@ -67,97 +61,73 @@ upstream gitea_backend {
     server 127.0.0.1:3002;
 }
 
+upstream librenms_backend {
+    server 127.0.0.1:8083;
+}
+
+upstream jspaint_backend {
+    server 127.0.0.1:8084;
+}
+
 server {
     listen 80;
-    server_name home.example.com;
+    server_name node01.dlanding.dom.local q.dlanding.dom.local cp.dlanding.dom.local
+                yt.dlanding.dom.local bin.dlanding.dom.local git.dlanding.dom.local
+                librenms.dlanding.dom.local draw.dlanding.dom.local;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name home.example.com;
-
-    ssl_certificate     /etc/letsencrypt/live/home.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/home.example.com/privkey.pem;
-
+    server_name node01.dlanding.dom.local;
     root /var/www/dlanding;
     index index.html;
+
+    ssl_certificate     /etc/nginx/certs/dlanding.dom.local/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/dlanding.dom.local/privkey.pem;
 
     location / {
         try_files $uri $uri/ =404;
     }
+}
 
-    location /search/ {
-        proxy_pass http://search_backend/;
-        include proxy_params;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
+server {
+    listen 443 ssl;
+    server_name q.dlanding.dom.local;
+    include /etc/nginx/snippets/dlanding-ssl.conf;
 
-    location /kutt/ {
-        proxy_pass http://kutt_backend/;
-        include proxy_params;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
-
-    location /copyparty/ {
-        client_max_body_size 1g;
-        proxy_pass http://copyparty_backend/;
-        include proxy_params;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
-
-    location /invidious/ {
-        proxy_pass http://invidious_backend/;
-        include proxy_params;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
-
-    location /picsur/ {
-        client_max_body_size 20m;
-        proxy_pass http://picsur_backend/;
-        include proxy_params;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
-
-    location /bin/ {
-        client_max_body_size 10m;
-        proxy_pass http://privatebin_backend/;
-        include proxy_params;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
-
-    location /git/ {
-        client_max_body_size 100m;
-        proxy_pass http://gitea_backend/;
+    location / {
+        proxy_pass http://search_backend;
         include proxy_params;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
     }
 }
+
+server {
+    listen 443 ssl;
+    server_name cp.dlanding.dom.local;
+    include /etc/nginx/snippets/dlanding-ssl.conf;
+
+    location / {
+        client_max_body_size 1g;
+        proxy_pass http://copyparty_backend;
+        include proxy_params;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}
+
+# Add matching proxy server blocks for yt.dlanding.dom.local,
+# bin.dlanding.dom.local, git.dlanding.dom.local,
+# librenms.dlanding.dom.local, and draw.dlanding.dom.local.
 ```
 
-The ports and upload limits above are examples, not defaults required by this project. Set each upstream to the address and port of your service. Adjust upload limits for your use case.
+Repeat the proxy pattern for every service subdomain. A service-specific server block should proxy `/` to its upstream; no `/q/`, `/cp/`, or other path prefix is needed. DNS must resolve each subdomain to the NGINX host, and TLS certificates must cover the subdomains in use.
 
-### Configure services for a URL prefix
-
-In the example, each `proxy_pass` ends in `/`. With a matching location such as `/kutt/`, NGINX removes that prefix before forwarding the request: `/kutt/login` reaches the backend as `/login`. Configure each service to generate links and redirects that work under its public prefix (such as `/kutt/`). The setting is service-specific.
-
-If a service cannot run under a path prefix, give it a subdomain instead (for example, `kutt.home.example.com`), configure a separate NGINX `server` block for it, and update that card's `href` in `app.js` to the full HTTPS URL. Do not assume that changing `proxy_pass` alone makes an application prefix-aware.
-
-`include proxy_params;` is provided by many Linux NGINX packages. If it is not present on your system, replace it with appropriate forwarding headers, such as:
+`include proxy_params;` is provided by many Linux NGINX packages. If it is not present, use forwarding headers such as:
 
 ```nginx
 proxy_set_header Host              $host;
@@ -168,18 +138,17 @@ proxy_set_header X-Forwarded-Proto $scheme;
 
 ## Enable and verify
 
-1. Point `home.example.com` to the host running NGINX and obtain a TLS certificate for it. The HTTP server block above redirects visitors to HTTPS.
-2. Check the configuration and reload NGINX:
+1. Add DNS records for `node01`, `q`, `cp`, `yt`, `bin`, `git`, `librenms`, and `draw` under `dlanding.dom.local`.
+2. Obtain a TLS certificate covering `dlanding.dom.local` and those subdomains.
+3. Check the configuration and reload NGINX:
 
    ```sh
    sudo nginx -t
    sudo systemctl reload nginx
    ```
 
-3. Open `https://home.example.com/`. Confirm that the page, fonts, and icons load, then test each card and its service. If a service fails under its prefix, check both its base-URL configuration and the corresponding NGINX location.
+4. Open `https://node01.dlanding.dom.local/` and confirm every card and fallback link resolves to its subdomain.
 
 ## License
 
-Under **MIT** - see `LICENSE`.
-
-*All emojis designed by **OpenMoji** – the open-source emoji and icon project. License: **CC BY-SA 4.0***
+Code is licensed under [**MIT**](LICENSE). Assets - under their own, see [1](icons/openmoji/license_icons.txt) and [2](fonts/LICENSE_FONT.txt) for more.

@@ -1,15 +1,12 @@
 // Keep the service inventory here: adding a service only requires a new entry.
 const SERVICES = [
-  { id: "xng", name: "Search Engine", hint: "SearXNG instance", icon: "1F50D", href: "/xng/" },
-  { id: "kutt", name: "Link Shortener", hint: "Versatile URLs", icon: "1F517", href: "/kutt/" },
-  { id: "files", name: "File Drop", hint: "Temporary storage", icon: "1F4E4", href: "/copyparty/" },
-  { id: "yt", name: "YT Frontend", hint: "Invidious instance", icon: "1F3AC", href: "/invidious/" },
-  { id: "pics", name: "Picsur", hint: "Imgur alternative", icon: "1F5BC", href: "/picsur/" },
-  { id: "bin", name: "PrivateBin", hint: "Pastebin alternative", icon: "1F4CB", href: "/bin/" },
-  { id: "git", name: "Gitea", hint: "Git Backup instance", icon: "1F5C3", href: "/git/" },
-  { id: "nms", name: "Network Monitoring", hint: "LibreNMS instance", icon: "1F4F0", href: "/nms/" }
-  //{ id: "ffmpeg", name: "Media Convert", hint: "ffmpeg-web tools", icon: "1F39E", href: "/ffmpeg/" }
-  //{ id: "paint", name: "JSPaint 2D", hint: "Microsoft Paint from Windows 98", icon: "1F3A8", href: "/ffmpeg/" }
+  { id: "searxng", name: "Search Engine", hint: "SearXNG", icon: "1F50D", href: "//q.dlanding.dom.local/" },
+  { id: "fileshare", name: "File Drop", hint: "Copyparty", icon: "1F4E4", href: "//cp.dlanding.dom.local/" },
+  { id: "yt", name: "YT Frontend", hint: "Invidious", icon: "1F3AC", href: "//yt.dlanding.dom.local/" },
+  { id: "pastebin", name: "MicroBin", hint: "Pastebin alternative", icon: "1F4CB", href: "//bin.dlanding.dom.local/" },
+  { id: "git", name: "Gitea", hint: "Git Backup", icon: "1F5C3", href: "//git.dlanding.dom.local/" },
+  { id: "nms", name: "Network Monitoring", hint: "LibreNMS", icon: "1F4F0", href: "//librenms.dlanding.dom.local/" },
+  { id: "paint", name: "JSPaint 2D", hint: "Microsoft Paint from Windows 98", icon: "1F3A8", href: "//draw.dlanding.dom.local/" }
 ];
 
 const THEME_STORAGE_KEY = "theme";
